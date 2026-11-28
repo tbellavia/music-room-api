@@ -41,6 +41,7 @@ import { EnsureDevAccountsUseCase } from './application/use-cases/ensure-dev-acc
 import { RemoveDevAccountsUseCase } from './application/use-cases/remove-dev-accounts/remove-dev-accounts.usecase';
 import { DevAccountsSeeder } from './infrastructure/dev/dev-accounts-seeder';
 import { ListAccountsUseCase } from './application/use-cases/list-accounts/list-accounts.usecase';
+import { GetProfileUseCase } from './application/use-cases/get-profile/get-profile.usecase';
 
 @Module({
   imports: [
@@ -112,6 +113,7 @@ import { ListAccountsUseCase } from './application/use-cases/list-accounts/list-
     RemoveDevAccountsUseCase,
     DevAccountsSeeder,
     ListAccountsUseCase,
+    GetProfileUseCase,
   ],
   exports: [JwtModule],
 })

@@ -17,6 +17,7 @@ import { SignInWithGoogleUseCase } from 'src/identity/application/use-cases/sign
 import { UserIdParam } from 'src/interface/http/decorators/user-param.decorator';
 import { SearchAccountsDto } from './dto/search-accounts.dto';
 import { ListAccountsUseCase } from 'src/identity/application/use-cases/list-accounts/list-accounts.usecase';
+import { GetProfileUseCase } from 'src/identity/application/use-cases/get-profile/get-profile.usecase';
 
 @Controller('identity')
 export class IdentityController {
@@ -29,6 +30,7 @@ export class IdentityController {
     private readonly resetAccountPassword: ResetPasswordUseCase,
     private readonly signInWithGoogle: SignInWithGoogleUseCase,
     private readonly listAccountsUseCase: ListAccountsUseCase,
+    private readonly getProfileUseCase: GetProfileUseCase,
   ) {}
 
   @Public()
@@ -99,8 +101,8 @@ export class IdentityController {
   }
 
   @Get('profile')
-  getProfile() {
-    return { success: true };
+  async getProfile(@UserIdParam() accountId: string) {
+    return await this.getProfileUseCase.execute({ accountId });
   }
 
   @Get('accounts')

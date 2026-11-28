@@ -38,6 +38,10 @@ ACCESS_TOKEN=$(echo "$BODY" | jq -r '.access_token')
 
 request GET /identity/profile "$ACCESS_TOKEN"
 expect "the token opens a protected route, without login → 200" 200
+expect_json "the profile is the one of alice" \
+  ".id == \"$ALICE_ID\" and .username == \"$ALICE\" and .email == \"$ALICE@test.com\" and .auth_method == \"LOCAL\""
+expect_json "the profile only has id, username, email and auth_method" \
+  'keys == ["auth_method", "email", "id", "username"]'
 
 verify "$ALICE" "$ALICE_CODE"
 expect "verify twice → 409 ACCOUNT_ALREADY_ACTIVE" 409 ACCOUNT_ALREADY_ACTIVE

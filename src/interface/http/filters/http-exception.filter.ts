@@ -11,6 +11,7 @@ import { EmailAlreadyExists } from 'src/identity/domain/errors/email-already-exi
 import { UsernameAlreadyExists } from 'src/identity/domain/errors/username-already-exists.error';
 import { AccountNotFound } from 'src/identity/domain/errors/account-not-found.error';
 import { Unauthorized } from 'src/identity/domain/errors/unauthorized.error';
+import { AccountDeleted } from 'src/identity/domain/errors/account-deleted.error';
 import { AlreadyParticipant } from 'src/playlist/domain/errors/already-participant.error';
 import { OutsidePlaylistZone } from 'src/playlist/domain/errors/outside-playlist-zone.error';
 import { PlaylistEnded } from 'src/playlist/domain/errors/playlist-ended.error';
@@ -123,6 +124,15 @@ const DOMAIN_ERRORS = new Map<unknown, ErrorResponse>([
       status: 401,
       error: 'INVALID_CREDENTIALS',
       message: 'Invalid credentials',
+    },
+  ],
+  // Same response as a token the guard refuses: the client signs in again
+  [
+    AccountDeleted,
+    {
+      status: 401,
+      error: 'UNAUTHORIZED',
+      message: 'The account of this token no longer exists',
     },
   ],
   [

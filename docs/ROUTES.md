@@ -304,9 +304,21 @@ Mot de passe oublié, étape 2 : remplace le mot de passe avec le code reçu par
 
 ### `GET /identity/profile`
 
-| Statut | Réponse |
-| --- | --- |
-| 200 | `{ success: true }` |
+Profil de l'appelant. Jamais le mot de passe, le code de vérification ni l'identifiant Google.
+
+```ts
+// 200
+{
+  id: string
+  username: string
+  email: string
+  auth_method: "LOCAL" | "GOOGLE"  // GOOGLE : pas de mot de passe, donc pas de « mot de passe oublié »
+}
+```
+
+| Statut | Réponse | Détail |
+| --- | --- | --- |
+| 401 | `UNAUTHORIZED` | Aussi si le compte a été supprimé depuis la création du token : se reconnecter |
 
 ### `GET /identity/accounts?prefix=…`
 

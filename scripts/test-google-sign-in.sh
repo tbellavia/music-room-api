@@ -50,6 +50,10 @@ ACCESS_TOKEN=$(echo "$BODY" | jq -r '.access_token')
 
 request GET /identity/profile "$ACCESS_TOKEN"
 expect "the access token opens a protected route → 200" 200
+expect_json "the profile is a Google account" \
+  ".id == \"$ALICE_ID\" and .username == \"$ALICE_USERNAME\" and .email == \"$ALICE_EMAIL\" and .auth_method == \"GOOGLE\""
+expect_json "the profile does not expose the Google id" \
+  'keys == ["auth_method", "email", "id", "username"]'
 
 section "Next sign-in"
 google_sign_in "$ALICE_TOKEN"
