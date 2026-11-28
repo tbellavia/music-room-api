@@ -15,7 +15,7 @@ import { ResetPasswordUseCase } from 'src/identity/application/use-cases/reset-p
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { SignInWithGoogleUseCase } from 'src/identity/application/use-cases/sign-in-with-google/sign-in-with-google.usecase';
 import { UserIdParam } from 'src/interface/http/decorators/user-param.decorator';
-import { SearchAccountsDto } from './dto/search-accounts.dto';
+import { SearchAccountsDto } from 'src/interface/http/dto/search-accounts.dto';
 import { ListAccountsUseCase } from 'src/identity/application/use-cases/list-accounts/list-accounts.usecase';
 import { GetProfileUseCase } from 'src/identity/application/use-cases/get-profile/get-profile.usecase';
 

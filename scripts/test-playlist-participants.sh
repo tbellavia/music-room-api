@@ -65,7 +65,9 @@ PRIVATE=$(create_playlist "$ALICE" \
   "{\"type\":\"VOTE\",\"name\":\"Private $SUFFIX\",\"description\":\"\",\"isPrivate\":true,$LOCATION}") || exit 1
 FUTURE=$(create_playlist "$ALICE" \
   "{\"type\":\"EDITOR\",\"name\":\"Future $SUFFIX\",\"description\":\"\",\"isPrivate\":true,\"beginAt\":\"2030-01-01T20:00:00Z\"}") || exit 1
-echo "  playlists created: private (running), future (not started)"
+OPEN=$(create_playlist "$ALICE" \
+  "{\"type\":\"EDITOR\",\"name\":\"Open $SUFFIX\",\"description\":\"\"}") || exit 1
+echo "  playlists created: private (running), future (not started), open (public EVERYONE)"
 
 section "POST /playlists/:playlistId/invitations (owner)"
 request POST "/playlists/$PRIVATE/invitations" "" "{\"accountId\":\"$BOB_ID\"}"
@@ -85,6 +87,9 @@ expect "owner invites herself → 409 ALREADY_PARTICIPANT" 409 ALREADY_PARTICIPA
 
 invite "$ALICE" "$UNKNOWN_ID" "$BOB_ID"
 expect "unknown playlist → 404 PLAYLIST_NOT_FOUND" 404 PLAYLIST_NOT_FOUND
+
+invite "$ALICE" "$OPEN" "$BOB_ID"
+expect "public EVERYONE playlist → 409 INVITATION_NOT_NEEDED" 409 INVITATION_NOT_NEEDED
 
 invite "$ALICE" "$PRIVATE" "$BOB_ID"
 expect "owner invites bob → 201" 201

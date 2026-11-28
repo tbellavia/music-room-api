@@ -253,28 +253,37 @@ function generatePlaylist(
   const candidateIds = plan.candidateIds.filter(
     (id) => !forcedIds.includes(id),
   );
-  const pickedMemberIds = faker.helpers.arrayElements(candidateIds, {
-    min: Math.min(2, candidateIds.length),
-    max: 8,
-  });
-  // Joining needs a public playlist that has begun: the others were invited
+  // Joining needs a public playlist that has begun: the others were invited.
+  // A public EVERYONE playlist refuses invitations, so before it begins
+  // nobody but its owner is in it.
   const canHaveJoined = !plan.isPrivate && hasBegun;
+  const acceptsInvitations =
+    plan.isPrivate || plan.license === PlaylistLicense.INVITED_ONLY;
+  const pickedMemberIds =
+    canHaveJoined || acceptsInvitations
+      ? faker.helpers.arrayElements(candidateIds, {
+          min: Math.min(2, candidateIds.length),
+          max: 8,
+        })
+      : [];
   const participants: DemoParticipant[] = [
     ...plan.memberIds,
     ...pickedMemberIds,
   ].map((accountId) => ({
     accountId,
-    joinedVia: joinMethod(canHaveJoined, plan.license),
+    joinedVia: joinMethod(canHaveJoined, acceptsInvitations, plan.license),
     hasPrivilege: faker.datatype.boolean({ probability: 0.15 }),
   }));
 
   const nonMemberIds = candidateIds.filter(
     (id) => !pickedMemberIds.includes(id),
   );
-  const inviteeIds = [
-    ...plan.inviteeIds,
-    ...faker.helpers.arrayElements(nonMemberIds, { min: 0, max: 2 }),
-  ];
+  const inviteeIds = acceptsInvitations
+    ? [
+        ...plan.inviteeIds,
+        ...faker.helpers.arrayElements(nonMemberIds, { min: 0, max: 2 }),
+      ]
+    : [];
 
   // Before a VOTE party begins, only its owner prepares it
   const actorIds =
@@ -362,10 +371,14 @@ function partyPlace(
 
 function joinMethod(
   canHaveJoined: boolean,
+  acceptsInvitations: boolean,
   license: PlaylistLicense,
 ): JoinMethod {
   if (!canHaveJoined) {
     return JoinMethod.INVITATION;
+  }
+  if (!acceptsInvitations) {
+    return JoinMethod.JOIN;
   }
   const invitationRate = license === PlaylistLicense.INVITED_ONLY ? 0.7 : 0.2;
   return faker.datatype.boolean({ probability: invitationRate })

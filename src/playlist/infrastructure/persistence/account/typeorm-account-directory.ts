@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { ILike, In, Repository } from 'typeorm';
 import { AccountOrmEntity } from 'src/identity/infrastructure/persistence/typeorm-account.entity';
+import { startsWithPattern } from 'src/infrastructure/database/like-pattern';
 import {
   AccountDirectory,
   AccountSummary,
@@ -28,6 +29,20 @@ export class TypeOrmAccountDirectory implements AccountDirectory {
       return [];
     }
     const entities = await this.repository.findBy({ id: In(ids) });
+
+    return entities.map((entity) => this.toSummary(entity));
+  }
+
+  async findActiveByUsernamePrefix(
+    prefix: string | null,
+  ): Promise<AccountSummary[]> {
+    const entities = await this.repository.find({
+      where: {
+        is_active: true,
+        username: ILike(startsWithPattern(prefix)),
+      },
+      order: { username: 'ASC' },
+    });
 
     return entities.map((entity) => this.toSummary(entity));
   }

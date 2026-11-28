@@ -94,10 +94,10 @@ EDITOR=$(create_playlist "$ALICE" \
 request POST "/playlists/$PUBLIC/join" "$BOB" "{$ON_SITE}"
 BOB_PARTICIPANT=$(json_field participantId)
 request POST "/playlists/$INVITED_ONLY/join" "$BOB" "{$ON_SITE}"
-for playlist in "$PUBLIC" "$INVITED_ONLY"; do
-  request POST "/playlists/$playlist/invitations" "$ALICE" "{\"accountId\":\"$CAROL_ID\"}"
-  request POST "/playlists/invitations/$(json_field invitationId)/accept" "$CAROL"
-done
+# A public EVERYONE playlist refuses invitations: carol joins it on site
+request POST "/playlists/$PUBLIC/join" "$CAROL" "{$ON_SITE}"
+request POST "/playlists/$INVITED_ONLY/invitations" "$ALICE" "{\"accountId\":\"$CAROL_ID\"}"
+request POST "/playlists/invitations/$(json_field invitationId)/accept" "$CAROL"
 echo "  playlists: public (EVERYONE), invited only, private, editor"
 
 # dave is not a member: a public playlist can be watched by anyone

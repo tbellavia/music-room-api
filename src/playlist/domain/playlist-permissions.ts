@@ -33,6 +33,14 @@ export function canRead(
   return isMember(playlist, accountId, participant);
 }
 
+// In a public EVERYONE playlist, anyone can join and gets the same rights as
+// an invited participant: an invitation would bring nothing
+export function acceptsInvitations(playlist: Playlist): boolean {
+  return (
+    playlist.isPrivate || playlist.license === PlaylistLicense.INVITED_ONLY
+  );
+}
+
 export function canInvite(
   playlist: Playlist,
   accountId: string,

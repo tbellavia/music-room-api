@@ -14,6 +14,7 @@ import { ILike, LessThan, Like, Not, Repository } from 'typeorm';
 import { EmailAlreadyExists } from '../../domain/errors/email-already-exists.error';
 import { UsernameAlreadyExists } from '../../domain/errors/username-already-exists.error';
 import { violatedUniqueConstraint } from '../../../infrastructure/database/error-utils';
+import { startsWithPattern } from 'src/infrastructure/database/like-pattern';
 
 @Injectable()
 export class TypeOrmAccountRepository implements AccountRepository {
@@ -108,7 +109,7 @@ export class TypeOrmAccountRepository implements AccountRepository {
     const accounts = await this.repository.find({
       where: {
         id: Not(infos.excludedAccountId),
-        username: ILike(`${escapeLikePattern(infos.prefix ?? '')}%`),
+        username: ILike(startsWithPattern(infos.prefix)),
         is_active: true,
       },
       order: { username: 'ASC' },
@@ -147,8 +148,4 @@ export class TypeOrmAccountRepository implements AccountRepository {
       google_id: account.google_id,
     };
   }
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
 }

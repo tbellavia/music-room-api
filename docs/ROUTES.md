@@ -58,8 +58,8 @@ non respectée, par exemple :
 | `NEW_PASSWORD_TOO_WEAK` | `new_password` | Mêmes règles que `PASSWORD_TOO_WEAK` | password/reset |
 | `NEW_PASSWORD_TOO_LONG` | `new_password` | Plus de 72 caractères | password/reset |
 | `ID_TOKEN_INVALID` | `id_token` | Absent, vide, pas une chaîne ou plus de 4096 caractères | google |
-| `PREFIX_INVALID` | `prefix` (query) | Pas une chaîne (par exemple envoyé deux fois) | `GET /identity/accounts` |
-| `PREFIX_TOO_LONG` | `prefix` (query) | Plus de 20 caractères | `GET /identity/accounts` |
+| `PREFIX_INVALID` | `prefix` (query) | Pas une chaîne (par exemple envoyé deux fois) | `GET /identity/accounts`, `GET /playlists/:playlistId/invitable-accounts` |
+| `PREFIX_TOO_LONG` | `prefix` (query) | Plus de 20 caractères | `GET /identity/accounts`, `GET /playlists/:playlistId/invitable-accounts` |
 | `PLAYLIST_TYPE_INVALID` | `type` | Ni `VOTE` ni `EDITOR` | `POST /playlists` |
 | `NAME_INVALID` | `name` | Absent ou pas une chaîne | `POST /playlists` |
 | `NAME_TOO_SHORT` | `name` | Vide | `POST /playlists` |
@@ -444,7 +444,7 @@ Créer une playlist. Seule une playlist **VOTE** a une position : ses participan
   name: string              // 1-100 caractères
   description: string       // 500 caractères max
   isPrivate?: boolean       // défaut false
-  license?: "EVERYONE" | "INVITED_ONLY"  // défaut "EVERYONE", voir Musiques
+  license?: "EVERYONE" | "INVITED_ONLY"  // défaut "EVERYONE", voir Musiques et Invitations
   beginAt?: string          // ISO 8601
   endAt?: string            // ISO 8601, dans le futur et strictement après beginAt
   latitude?: number         // -90..90, obligatoire pour VOTE, interdit pour EDITOR
@@ -703,9 +703,22 @@ L'owner ne peut pas quitter sa propre playlist.
 
 ## Invitations
 
+> **Quelles playlists acceptent des invitations ?** Cela dépend de la visibilité et de la licence, pas du type
+> (VOTE ou EDITOR) :
+>
+> | Visibilité | Licence | Invitations | Pourquoi |
+> | --- | --- | --- | --- |
+> | privée | `EVERYONE` ou `INVITED_ONLY` | ✅ | L'invitation est le seul moyen d'y entrer |
+> | publique | `INVITED_ONLY` | ✅ | Seuls l'owner et les invités agissent sur les musiques (ajout, vote, déplacement) : l'invitation donne ces droits |
+> | publique | `EVERYONE` | ❌ `409 INVITATION_NOT_NEEDED` | Tout le monde peut la rejoindre avec les mêmes droits : l'invitation n'apporte rien |
+>
+> Conséquence : avant son début, une playlist publique `EVERYONE` n'a aucun participant (on ne peut la rejoindre
+> qu'une fois commencée, et on ne peut pas y être invité). Les invitations déjà en attente restent acceptables.
+
 ### `POST /playlists/:playlistId/invitations`
 
-Inviter un compte. Réservé à l'owner et aux participants privilégiés, à tout moment et de n'importe où.
+Inviter un compte. Réservé à l'owner et aux participants privilégiés, à tout moment et de n'importe où,
+dans une playlist qui accepte les invitations (voir ci-dessus).
 
 ```ts
 // Body
@@ -720,10 +733,57 @@ Inviter un compte. Réservé à l'owner et aux participants privilégiés, à to
 | 400 | `ACCOUNT_ID_INVALID` | Absent ou pas un UUID |
 | 404 | `PLAYLIST_NOT_FOUND` | |
 | 410 | `PLAYLIST_ENDED` | |
+| 409 | `INVITATION_NOT_NEEDED` | Playlist publique `EVERYONE` |
 | 403 | `INVITATION_FORBIDDEN` | Ni owner, ni participant privilégié |
 | 404 | `ACCOUNT_NOT_FOUND` | Compte invité inconnu |
 | 409 | `ALREADY_PARTICIPANT` | Le compte invité est déjà membre, ou est l'owner |
 | 409 | `INVITATION_ALREADY_EXISTS` | Une invitation est déjà en attente pour ce compte |
+
+### `GET /playlists/:playlistId/invitable-accounts?prefix=…`
+
+Comptes que l'appelant peut inviter dans cette playlist, triés par username : pour l'écran « inviter » de l'app.
+Mêmes vérifications que `POST /playlists/:playlistId/invitations` : chaque compte listé avec `isInvited: false`
+peut être invité tout de suite, sans erreur.
+
+- **Qui peut appeler** : l'owner et les participants privilégiés. Un invité qui n'a pas encore accepté n'est
+  pas membre : `403`.
+- **Quelles playlists** : celles qui acceptent les invitations (voir le tableau en tête de section). Une playlist
+  terminée ou publique `EVERYONE` renvoie une erreur, pas une liste vide.
+- **Qui est listé** : les comptes actifs (email vérifié), **sauf** l'owner et les participants (donc aussi
+  l'appelant).
+- **Invitation en attente** : un compte déjà invité qui n'a pas encore répondu reste listé, avec `isInvited: true`.
+  L'inviter à nouveau donne `409 INVITATION_ALREADY_EXISTS`. Dès qu'il accepte, il devient participant et
+  disparaît de la liste ; s'il refuse, ou si l'invitation est annulée, il revient avec `isInvited: false`.
+- **Recherche** : avec `prefix`, seulement les usernames qui commencent par ce préfixe, sans tenir compte de la
+  casse. Sans `prefix`, ou avec un préfixe vide, tous les comptes invitables. Même règle que `GET /identity/accounts`.
+
+```ts
+// Query string
+{
+  prefix?: string  // 20 caractères max ; % et _ sont des caractères comme les autres
+}
+```
+
+```ts
+// 200
+{
+  accounts: {
+    id: string          // à envoyer comme accountId à POST /playlists/:playlistId/invitations
+    username: string
+    isInvited: boolean  // invitation en attente : déjà invité, pas encore accepté
+  }[]
+}
+```
+
+| Statut | Réponse | Détail |
+| --- | --- | --- |
+| 200 | voir ci-dessus | `accounts: []` si personne ne peut être invité |
+| 400 | `PREFIX_INVALID` | Pas une chaîne (par exemple `?prefix=a&prefix=b`) |
+| 400 | `PREFIX_TOO_LONG` | Plus de 20 caractères |
+| 404 | `PLAYLIST_NOT_FOUND` | |
+| 410 | `PLAYLIST_ENDED` | |
+| 409 | `INVITATION_NOT_NEEDED` | Playlist publique `EVERYONE` |
+| 403 | `INVITATION_FORBIDDEN` | Ni owner, ni participant privilégié |
 
 ### `GET /playlists/invitations`
 

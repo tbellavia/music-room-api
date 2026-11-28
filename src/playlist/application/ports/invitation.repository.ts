@@ -7,6 +7,7 @@ export interface InvitationRepository {
     inviteeId: string;
   }): Promise<Invitation | null>;
   findByInvitee(inviteeId: string): Promise<Invitation[]>;
+  findByPlaylist(playlistId: string): Promise<Invitation[]>;
   save(invitation: Invitation): Promise<void>;
   delete(id: string): Promise<void>;
 }

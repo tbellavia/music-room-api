@@ -2,6 +2,7 @@ import { Playlist } from 'src/playlist/domain/playlist.entity';
 import { PlaylistType } from 'src/playlist/domain/playlist-type.enum';
 import { PlaylistLicense } from 'src/playlist/domain/playlist-license.enum';
 import { JoinMethod } from 'src/playlist/domain/join-method.enum';
+import { acceptsInvitations } from 'src/playlist/domain/playlist-permissions';
 import { DemoPlaylist } from './demo-data';
 
 // Test helper of the generator spec: the rules of the
@@ -20,10 +21,21 @@ export function demoPlaylistViolations(
   const beginAt = demoPlaylist.infos.beginAt ?? null;
   const hasBegun = beginAt === null || beginAt <= now;
 
+  let playlist: Playlist | null = null;
   try {
-    Playlist.create(demoPlaylist.infos);
+    playlist = Playlist.create(demoPlaylist.infos);
   } catch (error) {
     violations.push(`${name}: invalid playlist (${String(error)})`);
+  }
+
+  // A public EVERYONE playlist refuses invitations: nobody got in that way
+  if (playlist !== null && !acceptsInvitations(playlist)) {
+    const wasInvited = demoPlaylist.participants.some(
+      (participant) => participant.joinedVia === JoinMethod.INVITATION,
+    );
+    if (wasInvited || demoPlaylist.invitations.length > 0) {
+      violations.push(`${name}: invitations to a public EVERYONE playlist`);
+    }
   }
 
   const participantIds = demoPlaylist.participants.map(

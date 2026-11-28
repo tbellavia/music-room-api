@@ -44,6 +44,12 @@ export class TypeOrmInvitationRepository implements InvitationRepository {
     return entities.map((entity) => this.toDomain(entity));
   }
 
+  async findByPlaylist(playlistId: string): Promise<Invitation[]> {
+    const entities = await this.repository.findBy({ playlist_id: playlistId });
+
+    return entities.map((entity) => this.toDomain(entity));
+  }
+
   async save(invitation: Invitation): Promise<void> {
     try {
       await this.repository.save(this.toOrm(invitation));

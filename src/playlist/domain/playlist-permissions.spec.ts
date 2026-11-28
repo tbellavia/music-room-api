@@ -6,6 +6,7 @@ import { Participant } from './participant.entity';
 import { Track } from './track.entity';
 import { PlaylistLicense } from './playlist-license.enum';
 import {
+  acceptsInvitations,
   canActOnTracks,
   canDeleteTrack,
   canInvite,
@@ -103,6 +104,47 @@ describe('playlist permissions', () => {
 
     it('is false for someone else', () => {
       expect(isMember(playlist, 'stranger-id', null)).toBe(false);
+    });
+  });
+
+  describe('acceptsInvitations', () => {
+    it('accepts invitations to a private playlist', () => {
+      const privatePlaylist = buildPlaylist({ isPrivate: true });
+
+      expect(acceptsInvitations(privatePlaylist)).toBe(true);
+    });
+
+    it('accepts invitations to a public playlist with the INVITED_ONLY license', () => {
+      const invitedOnlyPlaylist = buildPlaylist({
+        isPrivate: false,
+        license: PlaylistLicense.INVITED_ONLY,
+      });
+
+      expect(acceptsInvitations(invitedOnlyPlaylist)).toBe(true);
+    });
+
+    it('refuses invitations to a public playlist with the EVERYONE license', () => {
+      const openPlaylist = buildPlaylist({
+        isPrivate: false,
+        license: PlaylistLicense.EVERYONE,
+      });
+
+      expect(acceptsInvitations(openPlaylist)).toBe(false);
+    });
+
+    it('applies the same rule to an EDITOR playlist', () => {
+      const openEditor = buildPlaylist({
+        type: PlaylistType.EDITOR,
+        isPrivate: false,
+        license: PlaylistLicense.EVERYONE,
+      });
+      const privateEditor = buildPlaylist({
+        type: PlaylistType.EDITOR,
+        isPrivate: true,
+      });
+
+      expect(acceptsInvitations(openEditor)).toBe(false);
+      expect(acceptsInvitations(privateEditor)).toBe(true);
     });
   });
 

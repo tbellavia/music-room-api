@@ -25,6 +25,7 @@ import { UpdateParticipantPrivilegeUseCase } from 'src/playlist/application/use-
 import { RemoveParticipantUseCase } from 'src/playlist/application/use-cases/remove-participant/remove-participant.usecase';
 import { LeavePlaylistUseCase } from 'src/playlist/application/use-cases/leave-playlist/leave-playlist.usecase';
 import { GetPlaylistUseCase } from 'src/playlist/application/use-cases/get-playlist/get-playlist.usecase';
+import { ListInvitableAccountsUseCase } from 'src/playlist/application/use-cases/list-invitable-accounts/list-invitable-accounts.usecase';
 import { CreatePlaylistDto } from './dto/create-playlist.dto';
 import { JoinPlaylistDto } from './dto/join-playlist.dto';
 import { toPosition } from './dto/position.dto';
@@ -33,6 +34,7 @@ import { OptionalPositionDto } from './dto/optional-position.dto';
 import { InviteParticipantDto } from './dto/invite-participant.dto';
 import { UpdateParticipantPrivilegeDto } from './dto/update-participant-privilege.dto';
 import { uuidParam } from 'src/interface/http/validation/uuid-param.pipe';
+import { SearchAccountsDto } from 'src/interface/http/dto/search-accounts.dto';
 
 @Controller('playlists')
 export class PlaylistController {
@@ -53,6 +55,7 @@ export class PlaylistController {
     private readonly removeParticipant: RemoveParticipantUseCase,
     private readonly leavePlaylist: LeavePlaylistUseCase,
     private readonly getPlaylist: GetPlaylistUseCase,
+    private readonly listInvitableAccounts: ListInvitableAccountsUseCase,
   ) {}
 
   @Post()
@@ -149,6 +152,19 @@ export class PlaylistController {
       playlistId,
       inviterId,
       inviteeId: inviteParticipantDto.accountId,
+    });
+  }
+
+  @Get(':playlistId/invitable-accounts')
+  async invitableAccounts(
+    @UserIdParam() accountId: string,
+    @Param('playlistId', uuidParam('PLAYLIST_ID_INVALID')) playlistId: string,
+    @Query() searchAccountsDto: SearchAccountsDto,
+  ) {
+    return await this.listInvitableAccounts.execute({
+      playlistId,
+      accountId,
+      prefix: searchAccountsDto.prefix,
     });
   }
 

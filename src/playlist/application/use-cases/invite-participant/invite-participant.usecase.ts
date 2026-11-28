@@ -22,10 +22,14 @@ import {
 } from './invite-participant.contracts';
 import { Invitation } from 'src/playlist/domain/invitation.entity';
 import { Playlist } from 'src/playlist/domain/playlist.entity';
-import { canInvite } from 'src/playlist/domain/playlist-permissions';
+import {
+  acceptsInvitations,
+  canInvite,
+} from 'src/playlist/domain/playlist-permissions';
 import { PlaylistNotFound } from 'src/playlist/domain/errors/playlist-not-found.error';
 import { PlaylistEnded } from 'src/playlist/domain/errors/playlist-ended.error';
 import { InvitationForbidden } from 'src/playlist/domain/errors/invitation-forbidden.error';
+import { InvitationNotNeeded } from 'src/playlist/domain/errors/invitation-not-needed.error';
 import { InviteeNotFound } from 'src/playlist/domain/errors/invitee-not-found.error';
 import { AlreadyParticipant } from 'src/playlist/domain/errors/already-participant.error';
 import { InvitationAlreadyExists } from 'src/playlist/domain/errors/invitation-already-exists.error';
@@ -54,6 +58,9 @@ export class InviteParticipantUseCase {
     }
     if (playlist.hasEnded()) {
       throw new PlaylistEnded();
+    }
+    if (!acceptsInvitations(playlist)) {
+      throw new InvitationNotNeeded();
     }
 
     await this.throwIfInviterNotAllowed(playlist, input);

@@ -33,6 +33,16 @@ export class InMemoryInvitationRepository implements InvitationRepository {
     return Promise.resolve(receivedInvitations);
   }
 
+  findByPlaylist(playlistId: string): Promise<Invitation[]> {
+    const pendingInvitations: Invitation[] = [];
+    for (const invitation of this.invitations.values()) {
+      if (invitation.playlistId === playlistId) {
+        pendingInvitations.push(invitation);
+      }
+    }
+    return Promise.resolve(pendingInvitations);
+  }
+
   save(invitation: Invitation): Promise<void> {
     this.invitations.set(invitation.id, invitation);
     return Promise.resolve();

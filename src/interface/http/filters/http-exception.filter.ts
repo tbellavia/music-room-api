@@ -22,6 +22,7 @@ import { PrivatePlaylist } from 'src/playlist/domain/errors/private-playlist.err
 import { InvalidPlaylistPeriod } from 'src/playlist/domain/errors/invalid-playlist-period.error';
 import { PlaylistAlreadyExists } from 'src/playlist/domain/errors/playlist-already-exists.error';
 import { InvitationForbidden } from 'src/playlist/domain/errors/invitation-forbidden.error';
+import { InvitationNotNeeded } from 'src/playlist/domain/errors/invitation-not-needed.error';
 import { NotPlaylistOwner } from 'src/playlist/domain/errors/not-playlist-owner.error';
 import { NotPlaylistMember } from 'src/playlist/domain/errors/not-playlist-member.error';
 import { InviteeNotFound } from 'src/playlist/domain/errors/invitee-not-found.error';
@@ -335,6 +336,14 @@ const DOMAIN_ERRORS = new Map<unknown, ErrorResponse>([
       status: 403,
       error: 'OUTSIDE_PLAYLIST_ZONE',
       message: `You must be within ${PLAYLIST_ZONE_RADIUS_METERS} m of the playlist`,
+    },
+  ],
+  [
+    InvitationNotNeeded,
+    {
+      status: 409,
+      error: 'INVITATION_NOT_NEEDED',
+      message: 'Anyone can join this public playlist: no invitation needed',
     },
   ],
   [

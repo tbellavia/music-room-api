@@ -8,11 +8,13 @@ import {
   Playlist,
 } from 'src/playlist/domain/playlist.entity';
 import { PlaylistType } from 'src/playlist/domain/playlist-type.enum';
+import { PlaylistLicense } from 'src/playlist/domain/playlist-license.enum';
 import { Participant } from 'src/playlist/domain/participant.entity';
 import { Invitation } from 'src/playlist/domain/invitation.entity';
 import { PlaylistNotFound } from 'src/playlist/domain/errors/playlist-not-found.error';
 import { PlaylistEnded } from 'src/playlist/domain/errors/playlist-ended.error';
 import { InvitationForbidden } from 'src/playlist/domain/errors/invitation-forbidden.error';
+import { InvitationNotNeeded } from 'src/playlist/domain/errors/invitation-not-needed.error';
 import { InviteeNotFound } from 'src/playlist/domain/errors/invitee-not-found.error';
 import { AlreadyParticipant } from 'src/playlist/domain/errors/already-participant.error';
 import { InvitationAlreadyExists } from 'src/playlist/domain/errors/invitation-already-exists.error';
@@ -102,8 +104,11 @@ describe('InviteParticipantUseCase', () => {
       expect(invitationRepository.invitations.size).toBe(1);
     });
 
-    it('can invite to a public playlist', async () => {
-      await givenPlaylist({ isPrivate: false });
+    it('can invite to a public playlist with the INVITED_ONLY license', async () => {
+      await givenPlaylist({
+        isPrivate: false,
+        license: PlaylistLicense.INVITED_ONLY,
+      });
 
       await useCase.execute(ownerInput);
 
@@ -153,6 +158,19 @@ describe('InviteParticipantUseCase', () => {
     await expect(useCase.execute(strangerInput)).rejects.toThrow(
       InvitationForbidden,
     );
+  });
+
+  // Anyone can join it with the same rights: an invitation would bring nothing
+  it('rejects a public playlist with the EVERYONE license', async () => {
+    await givenPlaylist({
+      isPrivate: false,
+      license: PlaylistLicense.EVERYONE,
+    });
+
+    await expect(useCase.execute(ownerInput)).rejects.toThrow(
+      InvitationNotNeeded,
+    );
+    expect(invitationRepository.invitations.size).toBe(0);
   });
 
   it('rejects an unknown playlist', async () => {
