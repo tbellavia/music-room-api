@@ -43,7 +43,7 @@ export class ListInvitableAccountsUseCase {
     private readonly invitationRepository: InvitationRepository,
     @Inject(ACCOUNT_DIRECTORY)
     private readonly accountDirectory: AccountDirectory,
-  ) {}
+  ) { }
 
   async execute(
     input: ListInvitableAccountsInput,
@@ -69,7 +69,8 @@ export class ListInvitableAccountsUseCase {
     }
 
     const memberIds = await this.memberIds(playlist);
-    const invitedIds = await this.invitedIds(playlist);
+    const invitedIds = await this.invitationRepository.findByPlaylist(input.playlistId)
+    // const invitedIds = await this.invitedIds(playlist);
     const accounts = await this.accountDirectory.findActiveByUsernamePrefix(
       input.prefix,
     );
@@ -79,7 +80,8 @@ export class ListInvitableAccountsUseCase {
       .map((account) => ({
         id: account.id,
         username: account.username,
-        isInvited: invitedIds.has(account.id),
+        isInvited: invitedIds.find((element) => element.inviteeId === account.id) ? true : false,
+        invitedId: invitedIds.find((element) => element.inviteeId === account.id)?.id
       }));
 
     return {

@@ -56,7 +56,7 @@ export class PlaylistController {
     private readonly leavePlaylist: LeavePlaylistUseCase,
     private readonly getPlaylist: GetPlaylistUseCase,
     private readonly listInvitableAccounts: ListInvitableAccountsUseCase,
-  ) {}
+  ) { }
 
   @Post()
   async create(
@@ -164,7 +164,7 @@ export class PlaylistController {
     return await this.listInvitableAccounts.execute({
       playlistId,
       accountId,
-      prefix: searchAccountsDto.prefix,
+      prefix: searchAccountsDto.prefix
     });
   }
 
